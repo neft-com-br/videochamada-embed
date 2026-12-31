@@ -24,8 +24,8 @@ none: only new optional options, methods and events.
 `npm test` (10 checks) and `npm run build` (strict type check of the declarations; the package ships its sources) pass.
 
 ## Product verification
-Evidence: `test/smoke.mjs` checks the fragment, `approvalPanel=0`, both commands and that the default URL has none of them (10 passed).
-Evidence: the same commands and events decided a real entry from a cross-site parent page against the local stack (t4, 8/8).
+Evidence: `test/smoke.mjs` 10 passed: the fragment, `approvalPanel=0`, both commands, and a default URL with none of them.
+Evidence: Local stack test t4 passed 8/8: the same commands and events decided a real entry from a cross-site parent page.
 Self-critique: a senior reviewer would ask that a rejected decision be visible to the integrator; `admissionError` with its code was added, typed and documented.
 
 ## Delivery and next steps
