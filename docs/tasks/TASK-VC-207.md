@@ -16,6 +16,8 @@ accessToken travels only in the URL fragment; approvalPanel false hides the buil
 ## Decisions and findings
 - Accepted: the token is never a query parameter, so it does not reach server logs or the Referer header.
 - Accepted: additive minor version; a page on 0.2.0 keeps working and can use postMessage directly.
+- Accepted (review): event completeness is solved in the room and the API (`?recent=1`, `connected` changes); the SDK only forwards events and needed no code change.
+- Integration contract published on NEFT-935, comment `cmybpj6990d0xjxrn33dxesk5`, marked as not live until the deployment.
 
 ## Readers of changed state
 none: only new optional options, methods and events.
@@ -25,11 +27,11 @@ none: only new optional options, methods and events.
 
 ## Product verification
 Evidence: `test/smoke.mjs` 10 passed: the fragment, `approvalPanel=0`, both commands, and a default URL with none of them.
-Evidence: Local stack test t4 passed 8/8: the same commands and events decided a real entry from a cross-site parent page.
-Self-critique: a senior reviewer would ask that a rejected decision be visible to the integrator; `admissionError` with its code was added, typed and documented.
+Evidence: Local stack test t4 passed 8/8: the same commands and events decided a real entry from a cross-site parent page, and each request and outcome was announced once.
+Self-critique: a senior reviewer asked whether an event can disappear between two polls. It could; the room now reads recent outcomes too, and the README points to webhooks for the full history.
 
 ## Delivery and next steps
 Published to npm by a GitHub Release (`publish.yml`).
 
 ## Memory
-Link reusable decisions and verified findings saved through the memory MCP; do not copy every log or invent a memory entry.
+Agent memories 20261231143933661217, 20261231143935499554, 20261231143938021943.
