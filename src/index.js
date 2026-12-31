@@ -81,21 +81,23 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('pagehide', () => {
     const calls = [...live].filter((call) => call.iframe?.isConnected).map((call) => call.options.callId);
     try {
-      if (calls.length) sessionStorage.setItem(MOUNTED_KEY, JSON.stringify({ calls, at: Date.now() }));
+      if (calls.length) sessionStorage.setItem(MOUNTED_KEY, JSON.stringify({ calls, page: location.href, at: Date.now() }));
     } catch (_e) { /* storage blocked: the call asks for a new approval */ }
   });
 }
 
 function readInterrupted() {
   try {
-    const { calls, at } = JSON.parse(sessionStorage.getItem(MOUNTED_KEY) || '{}');
+    const { calls, page, at } = JSON.parse(sessionStorage.getItem(MOUNTED_KEY) || '{}');
     // Never left for a later page, whatever brought this one.
     sessionStorage.removeItem(MOUNTED_KEY);
     const [navigation] = performance.getEntriesByType('navigation');
     // The page being reloaded goes away after the new one has started loading. A
-    // note older than that was left by another page, with this one in between.
+    // note older than that was left by another page, with this one in between. The
+    // address is compared too, as the clock may have been set back meanwhile.
     const startedAt = Date.now() - performance.now();
-    return new Set(navigation?.type === 'reload' && at >= startedAt ? calls : []);
+    const samePage = page === location.href && at >= startedAt;
+    return new Set(navigation?.type === 'reload' && samePage ? calls : []);
   } catch (_e) {
     return new Set();
   }

@@ -82,6 +82,7 @@ const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
   define('sessionStorage', {
     getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v), removeItem: (k) => stored.delete(k),
   });
+  define('location', { href: 'https://site.com/sala' });
   let loads = 0;
   // `age`: how long ago this page started loading, before the SDK was imported.
   const load = async (type, age = 1000) => {
@@ -113,8 +114,12 @@ const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
   await new Promise((resolve) => setTimeout(resolve, 20));
   mount = await load('reload', 5);
   assert.equal(mount('r1').continues, false, 'a page without the SDK was opened in between, and reloaded');
+  hide();
+  define('location', { href: 'https://site.com/outra' });
+  mount = await load('reload');
+  assert.equal(mount('r1').continues, false, 'another page, even with the clock set back');
   define('performance', performance);
-  for (const name of ['window', 'document', 'sessionStorage']) delete globalThis[name];
+  for (const name of ['window', 'document', 'sessionStorage', 'location']) delete globalThis[name];
   ok('continues only what the reload interrupted');
 }
 
