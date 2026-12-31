@@ -60,6 +60,12 @@ export function buildCallUrl(opts) {
     if (enabled === false) url.searchParams.set(alias, '0');
   }
 
+  // The host's own page lists who is waiting, so ours stays out of the way.
+  if (opts.approvalPanel === false) url.searchParams.set('approvalPanel', '0');
+
+  // In the fragment the token never reaches a server or its logs.
+  if (opts.accessToken) url.hash = `access_token=${encodeURIComponent(opts.accessToken)}`;
+
   return url.toString();
 }
 
@@ -203,6 +209,20 @@ export class VideochamadaCall {
   setTheme(theme) { this.theme = theme; this._themeSent = true; this.send('setTheme', theme); }
   toggleConnectionStatus() { this.send('toggleConnectionStatus'); }
   endCall() { this.send('endCall'); }
+
+  // ---- host approval ------------------------------------------------------
+
+  /**
+   * Let a waiting person in. Needs the `accessToken` of an attendant or supervisor.
+   * The answer comes as `admissionApproved` or `admissionError`.
+   * @param {string} admissionId
+   */
+  approveAdmission(admissionId) { this.send('approveAdmission', { admissionId }); }
+  /**
+   * Refuse a waiting person. The answer comes as `admissionRefused` or `admissionError`.
+   * @param {string} admissionId
+   */
+  refuseAdmission(admissionId) { this.send('refuseAdmission', { admissionId }); }
 
   /**
    * Ask the call for its current status. Resolves with the next status push.
