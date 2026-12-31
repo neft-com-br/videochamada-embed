@@ -1,0 +1,44 @@
+# VC-207
+
+## Objective
+Let integrators show and decide entry requests from their own page through the embed SDK.
+
+## Scope
+- `accessToken` option: identifies the host; goes in the URL fragment only.
+- `approvalPanel: false`: hides the list inside the room.
+- `approveAdmission(id, meeting)` / `refuseAdmission(id)` commands.
+- Typed events `admissionsChanged`, `admissionRequested/Approved/Refused/Left`, `admissionError`, `entryStatusChanged`.
+- README section and version 0.3.0. Unrelated options and URLs stay the same.
+
+## Definition of done
+accessToken travels only in the URL fragment; approvalPanel false hides the built-in panel; approveAdmission/refuseAdmission send the commands; entry events are typed and documented; smoke test covers them; existing URLs are unchanged.
+
+## Decisions and findings
+- Accepted: the token is never a query parameter, so it does not reach server logs or the Referer header.
+- Accepted: additive minor version; a page on 0.2.0 keeps working and can use postMessage directly.
+- Accepted (review): event completeness is solved in the room and the API (`?recent=1`, `connected` changes); the SDK only forwards events and needed no code change.
+- Integration contract published on NEFT-935, comment `cmybpj6990d0xjxrn33dxesk5`, marked as not live until the deployment.
+- Accepted (second reading, `meeting` became required in the third): `approveAdmission(id, meeting?)` names the meeting being decided; the README describes events as live notices, not a history.
+- Accepted (third reading): `meeting` is required in the signature; without it the room answers `MEETING_REQUIRED`. 0.3.0 was never published, so no caller breaks. The README promises neither delivery nor order of single events.
+- Known limit, reported to the operator: a host who never ends nor empties the room keeps consecutive people in one encounter and one host recording. Splitting it needs realtime and the recorder to cut a live session; the previous approval is revoked and the docs warn to end first.
+- Known limit: 0.3.0 is not on npm yet (0.2.0 is); the public docs say so and point to the iframe commands.
+- Accepted (seventh reading): the SDK no longer guesses that the page was reloaded. Every rule tried (time window, note at `pagehide`, clock, address) had an exception that continued the request of somebody else. By default a call mounted again asks again; the page passes `pageReloaded: true`, or the token carries `participantId`, which is exact. Supersedes the earlier SDK rules.
+
+## Readers of changed state
+none: only new optional options, methods and events.
+
+## Implementation and verification
+`npm test` (11 checks) and `npm run build` (strict type check of the declarations; the package ships its sources) pass.
+
+## Product verification
+Evidence: `test/smoke.mjs` 11 passed: the fragment, `approvalPanel=0`, both commands, `approveAdmission` with its `meeting`, and a default URL with none of them.
+Evidence: Local stack test t4 passed 8/8: the same commands and events decided a real entry from a cross-site parent page, and each request and outcome was announced once. Test t8 passed 7/7: an approval with the number of a previous meeting returned `CALL_MEETING_ENDED`.
+Evidence: Jest test of the room passed: a page command without `meeting` is answered with `MEETING_REQUIRED` and nothing reaches the API.
+Evidence: Local stack test t12 passed 6/6 with the real SDK in a cross-site page: a plain link asks again after a reload, continues with `pageReloaded: true`, and with a `participantId` token continues with no option, both while waiting and after the approval.
+Self-critique: a senior reviewer asked whether an event can disappear between two polls. It could; the room now reads recent outcomes too, and the README points to webhooks for the full history.
+
+## Delivery and next steps
+Published to npm by a GitHub Release (`publish.yml`).
+
+## Memory
+Agent memories 20261231143933661217, 20261231143935499554, 20261231143938021943.

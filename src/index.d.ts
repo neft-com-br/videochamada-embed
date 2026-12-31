@@ -29,6 +29,16 @@ export interface CallUrlOptions {
   userId?: string;
   /** Shortcut for `features.controlBar = false` so you can render your own controls. */
   hideControls?: boolean;
+  /** Token from POST /api/calls/:id/access. Whoever has an attendant or supervisor token is the host. */
+  accessToken?: string;
+  /** `false` hides the built-in list of people waiting, so you can show your own. */
+  approvalPanel?: boolean;
+  /**
+   * `true` only when your page was reloaded with this call on the screen: whoever was waiting or
+   * approved continues. Otherwise a call mounted again asks again, as it may be another person.
+   * Not needed with a `participantId` in the token.
+   */
+  pageReloaded?: boolean;
   /** Per-feature toggles; only `false` has an effect. */
   features?: CallFeatures;
 }
@@ -93,6 +103,32 @@ export interface CallStatus {
   connectionStatusVisible?: boolean;
 }
 
+/** Someone who asked to enter a call with host approval. */
+export interface Admission {
+  admissionId: string;
+  name: string | null;
+  /** Only when the person used an access token with a participant id. */
+  participantId: string | null;
+  status: 'waiting' | 'approved' | 'refused' | 'left' | 'expired';
+  reason: 'gave_up' | 'connection_lost' | 'call_ended' | null;
+  requestedAt: string;
+  /** `false` when the waiting page stopped answering. */
+  connected: boolean;
+  /** Only while waiting: the meeting an approval made now is for. Pass it to `approveAdmission`. */
+  meeting?: number;
+}
+
+/** What the waiting participant's own page is told. */
+export interface EntryStatus {
+  status: 'required' | 'waiting' | 'approved' | 'refused' | 'left' | 'expired' | 'unavailable';
+  reason?: 'expired' | 'ended';
+}
+
+export interface AdmissionError {
+  admissionId: string;
+  code: string;
+}
+
 export type CallEvent =
   | 'ready'
   | 'status'
@@ -101,7 +137,14 @@ export type CallEvent =
   | 'screenShareToggled'
   | 'participantJoined'
   | 'participantLeft'
-  | 'callEnded';
+  | 'callEnded'
+  | 'admissionsChanged'
+  | 'admissionRequested'
+  | 'admissionApproved'
+  | 'admissionRefused'
+  | 'admissionLeft'
+  | 'admissionError'
+  | 'entryStatusChanged';
 
 export const FEATURE_ALIASES: Record<string, string>;
 
@@ -135,9 +178,16 @@ export class VideochamadaCall {
   theme: CallTheme | null;
   toggleConnectionStatus(): void;
   endCall(): void;
+  /** `meeting`: the one your list was showing for this person. */
+  approveAdmission(admissionId: string, meeting: number): void;
+  refuseAdmission(admissionId: string): void;
 
   getStatus(timeoutMs?: number): Promise<CallStatus>;
 
+  on(event: 'admissionsChanged', handler: (payload: { waiting: Admission[] }) => void): () => void;
+  on(event: 'admissionRequested' | 'admissionApproved' | 'admissionRefused' | 'admissionLeft', handler: (payload: Admission) => void): () => void;
+  on(event: 'admissionError', handler: (payload: AdmissionError) => void): () => void;
+  on(event: 'entryStatusChanged', handler: (payload: EntryStatus) => void): () => void;
   on(event: CallEvent, handler: (payload: any) => void): () => void;
   off(event: CallEvent, handler: (payload: any) => void): void;
 

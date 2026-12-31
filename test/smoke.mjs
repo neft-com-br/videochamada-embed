@@ -1,7 +1,7 @@
 // Minimal, browser-free smoke test for the pure helpers.
 // Run: npm test
 import assert from 'node:assert/strict';
-import { buildCallUrl, FEATURE_ALIASES } from '../src/index.js';
+import { buildCallUrl, FEATURE_ALIASES, VideochamadaCall } from '../src/index.js';
 
 let passed = 0;
 const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
@@ -49,6 +49,35 @@ const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
   const url = new URL(buildCallUrl({ baseUrl: 'https://a.com', callId: 'x', hideControls: true, features: { controlBar: true } }));
   assert.equal(url.searchParams.get('controlBar'), null);
   ok('explicit controlBar overrides hideControls');
+}
+
+// the token goes in the fragment, which is never sent to a server
+{
+  const url = new URL(buildCallUrl({ baseUrl: 'https://a.com', callId: 'x', accessToken: 'v2.a+b/c=', approvalPanel: false }));
+  assert.equal(new URLSearchParams(url.hash.slice(1)).get('access_token'), 'v2.a+b/c=');
+  assert.ok(!url.search.includes('v2'), 'the token must stay out of the query');
+  assert.equal(url.searchParams.get('approvalPanel'), '0');
+  ok('host token and approval panel');
+}
+
+// host decisions reach the call with the id of the request
+{
+  const sent = [];
+  const fake = { send: (action, data) => sent.push([action, data]) };
+  VideochamadaCall.prototype.approveAdmission.call(fake, 'r1', 4);
+  VideochamadaCall.prototype.refuseAdmission.call(fake, 'r2');
+  assert.deepEqual(sent, [['approveAdmission', { admissionId: 'r1', meeting: 4 }], ['refuseAdmission', { admissionId: 'r2' }]]);
+  ok('approve and refuse commands');
+}
+
+// a call mounted again asks again, unless the page says it was reloaded
+{
+  const of = (pageReloaded) => new URL(buildCallUrl({ baseUrl: 'https://a.com', callId: 'x', pageReloaded })).searchParams.get('pageReloaded');
+  assert.equal(of(undefined), null);
+  assert.equal(of(false), null);
+  assert.equal(of('false'), null, 'only a real true continues somebody');
+  assert.equal(of(true), '1');
+  ok('continues only when the page says so');
 }
 
 // every documented alias maps to itself (guards against docs/code drift)

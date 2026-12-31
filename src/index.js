@@ -60,6 +60,16 @@ export function buildCallUrl(opts) {
     if (enabled === false) url.searchParams.set(alias, '0');
   }
 
+  // The host's own page lists who is waiting, so ours stays out of the way.
+  if (opts.approvalPanel === false) url.searchParams.set('approvalPanel', '0');
+
+  // Only the host's page knows whether it is the same person after a reload. From
+  // inside the iframe it looks like the link being opened for the next one.
+  if (opts.pageReloaded === true) url.searchParams.set('pageReloaded', '1');
+
+  // In the fragment the token never reaches a server or its logs.
+  if (opts.accessToken) url.hash = `access_token=${encodeURIComponent(opts.accessToken)}`;
+
   return url.toString();
 }
 
@@ -203,6 +213,25 @@ export class VideochamadaCall {
   setTheme(theme) { this.theme = theme; this._themeSent = true; this.send('setTheme', theme); }
   toggleConnectionStatus() { this.send('toggleConnectionStatus'); }
   endCall() { this.send('endCall'); }
+
+  // ---- host approval ------------------------------------------------------
+
+  /**
+   * Let a waiting person in. Needs the `accessToken` of an attendant or supervisor.
+   * The answer comes as `admissionApproved` or `admissionError`.
+   * @param {string} admissionId
+   * @param {number} meeting The `meeting` your screen was showing for this person. A click
+   *   that arrives after that meeting ended is then refused with `CALL_MEETING_ENDED`;
+   *   without it the call answers `MEETING_REQUIRED`.
+   */
+  approveAdmission(admissionId, meeting) {
+    this.send('approveAdmission', { admissionId, meeting });
+  }
+  /**
+   * Refuse a waiting person. The answer comes as `admissionRefused` or `admissionError`.
+   * @param {string} admissionId
+   */
+  refuseAdmission(admissionId) { this.send('refuseAdmission', { admissionId }); }
 
   /**
    * Ask the call for its current status. Resolves with the next status push.

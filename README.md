@@ -69,6 +69,9 @@ btnSair.onclick   = () => call.endCall();
 | `callId` | `string` | — | Id da chamada (de `POST /api/calls`). **Obrigatório.** |
 | `username` | `string` | — | Pré-preenche o nome do participante. |
 | `userId` | `string` | — | Id estável do participante. |
+| `accessToken` | `string` | — | Token de `POST /api/calls/{id}/access`. Vai no fragmento da URL. |
+| `approvalPanel` | `boolean` | `true` | `false` esconde a nossa lista de quem espera aprovação. |
+| `pageReloaded` | `boolean` | `false` | `true` quando a sua página foi recarregada com a chamada na tela. Veja [Aprovação de entrada](#aprovação-de-entrada-pelo-anfitrião). |
 | `hideControls` | `boolean` | `false` | Atalho para `features.controlBar = false`. |
 | `features` | `CallFeatures` | `{}` | Desliga recursos individualmente (só `false` tem efeito). |
 | `width` / `height` | `number \| string` | `100%` | Tamanho do iframe (número = px). |
@@ -84,7 +87,8 @@ desligado no painel, a URL não consegue religar (o banco vence).
 `toggleAudio()` · `mute()` · `unmute()` · `toggleVideo()` · `enableCamera()` · `disableCamera()`
 · `toggleScreenShare()` · `startScreenShare()` · `stopScreenShare()` · `openChat()` · `closeChat()`
 · `toggleChat()` · `toggleRaiseHand()` · `setLayout('mosaic' | 'sidebar')` · `openLayoutDialog()`
-· `openSettings()` · `toggleConnectionStatus()` · `endCall()` · `destroy()`
+· `openSettings()` · `toggleConnectionStatus()` · `endCall()`
+· `approveAdmission(admissionId, meeting)` · `refuseAdmission(admissionId)` · `destroy()`
 
 `getStatus(timeoutMs?)` → `Promise<CallStatus>` — pede o status atual e resolve no próximo push.
 
@@ -102,8 +106,52 @@ desligado no painel, a URL não consegue religar (o banco vence).
 | `participantJoined` | `{ participantId, name }` |
 | `participantLeft` | `{ participantId }` |
 | `callEnded` | `{ reason }` |
+| `admissionsChanged` | `{ waiting: Admission[] }` (só para o anfitrião) |
+| `admissionRequested` / `admissionApproved` / `admissionRefused` / `admissionLeft` | `Admission` (só para o anfitrião) |
+| `admissionError` | `{ admissionId, code }` (só para o anfitrião) |
+| `entryStatusChanged` | `{ status, reason? }` (só para quem pede para entrar) |
 
 `CallStatus`: `{ audioEnabled, videoEnabled, screenShareEnabled, chatOpen, handRaised, layoutMode, participantCount, isRecording, connectionStatusVisible }`.
+
+## Aprovação de entrada pelo anfitrião
+
+Com a aprovação ligada no projeto, ou com `hostApproval: true` em `POST /api/calls`, cada pessoa
+espera até o anfitrião permitir. O anfitrião é quem abre a chamada com um token `attendant` ou
+`supervisor`. Quem tem só o link nunca aprova ninguém.
+
+```js
+// página do profissional: a lista aparece na sua tela
+const call = new VideochamadaCall({
+  container: '#video', baseUrl, callId,
+  accessToken,            // do seu backend: POST /api/calls/{id}/access { role: 'attendant' }
+  approvalPanel: false,   // omita para usar a lista dentro da sala
+});
+call.on('admissionsChanged', ({ waiting }) => renderList(waiting));
+call.on('admissionError', ({ admissionId, code }) => showError(admissionId, code)); // ex.: CALL_ROOM_FULL
+btnPermitir.onclick = () => call.approveAdmission(admissionId, meeting); // os dois vêm da lista
+btnRecusar.onclick  = () => call.refuseAdmission(admissionId);
+```
+
+A página do participante não precisa de nada: a espera aparece na própria sala, e
+`entryStatusChanged` avisa a sua página de cada etapa.
+
+Montar a chamada de novo pede uma nova aprovação, porque pode ser outra pessoa no mesmo computador. Isso inclui
+recarregar a sua página: de dentro do iframe, a sala não vê a diferença. Para a mesma pessoa continuar:
+
+- **Recomendado:** passe um `accessToken` com papel `customer` e `participantId`. A sala reconhece a pessoa sozinha.
+- **Sem identificar a pessoa:** passe `pageReloaded: true` somente quando a sua página foi recarregada com a chamada
+  aberta na tela. Na dúvida, não passe.
+
+Um atendimento termina quando o anfitrião chama `endCall()` ou quando a sala fica vazia. Se ele continuar na sala e
+aprovar a pessoa seguinte, a aprovação da anterior perde a validade, mas as duas conversas ficam no mesmo registro e na
+mesma gravação: encerre antes de chamar a próxima.
+
+`meeting` é obrigatório e identifica a conversa que a sua lista mostrava: um clique atrasado, feito na conversa que
+acabou de terminar, volta como `CALL_MEETING_ENDED` em vez de abrir a próxima.
+
+Os eventos servem para a sua tela: a sala tenta recuperar o que perdeu em quedas curtas, mas a entrega e
+a ordem de cada um não são garantidas. Monte a lista com `admissionsChanged`, que vem sempre completa, e
+use os webhooks `admission_*` para o registro de tudo o que aconteceu.
 
 ## Tema / white-label (deixar com a sua cara)
 

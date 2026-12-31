@@ -1,6 +1,6 @@
 {
   "name": "@videochamada/embed",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Official embed SDK for videochamada.com.br — mount a video call in your own page and build the interface with your own look.",
   "type": "module",
   "main": "./src/index.js",
@@ -21,7 +21,8 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "test": "node test/smoke.mjs"
+    "test": "node --test test/smoke.mjs",
+    "build": "tsc --noEmit --strict src/index.d.ts"
   },
   "keywords": [
     "videochamada",
@@ -41,5 +42,8 @@
   "license": "MIT",
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "typescript": "5.9"
   }
 }
