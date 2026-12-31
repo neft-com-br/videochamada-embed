@@ -172,7 +172,8 @@ export class VideochamadaCall {
   theme: CallTheme | null;
   toggleConnectionStatus(): void;
   endCall(): void;
-  approveAdmission(admissionId: string, meeting?: number): void;
+  /** `meeting`: the one your list was showing for this person. */
+  approveAdmission(admissionId: string, meeting: number): void;
   refuseAdmission(admissionId: string): void;
 
   getStatus(timeoutMs?: number): Promise<CallStatus>;

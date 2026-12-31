@@ -87,7 +87,7 @@ desligado no painel, a URL não consegue religar (o banco vence).
 · `toggleScreenShare()` · `startScreenShare()` · `stopScreenShare()` · `openChat()` · `closeChat()`
 · `toggleChat()` · `toggleRaiseHand()` · `setLayout('mosaic' | 'sidebar')` · `openLayoutDialog()`
 · `openSettings()` · `toggleConnectionStatus()` · `endCall()`
-· `approveAdmission(admissionId)` · `refuseAdmission(admissionId)` · `destroy()`
+· `approveAdmission(admissionId, meeting)` · `refuseAdmission(admissionId)` · `destroy()`
 
 `getStatus(timeoutMs?)` → `Promise<CallStatus>` — pede o status atual e resolve no próximo push.
 
@@ -134,12 +134,12 @@ btnRecusar.onclick  = () => call.refuseAdmission(admissionId);
 A página do participante não precisa de nada: a espera aparece na própria sala, e
 `entryStatusChanged` avisa a sua página de cada etapa.
 
-`meeting` identifica a conversa que a sua lista mostrava: um clique atrasado, feito na conversa que
+`meeting` é obrigatório e identifica a conversa que a sua lista mostrava: um clique atrasado, feito na conversa que
 acabou de terminar, volta como `CALL_MEETING_ENDED` em vez de abrir a próxima.
 
-Os eventos cobrem o que acontece com a sala do anfitrião aberta, uma vez cada, mesmo que a pessoa desista
-em poucos segundos ou a conexão caia por até 5 minutos. Eles não são um histórico: para tudo o que
-aconteceu, use os webhooks `admission_*`.
+Os eventos servem para a sua tela: a sala tenta recuperar o que perdeu em quedas curtas, mas a entrega e
+a ordem de cada um não são garantidas. Monte a lista com `admissionsChanged`, que vem sempre completa, e
+use os webhooks `admission_*` para o registro de tudo o que aconteceu.
 
 ## Tema / white-label (deixar com a sua cara)
 
