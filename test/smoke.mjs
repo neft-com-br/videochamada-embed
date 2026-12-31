@@ -83,8 +83,9 @@ const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
     getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v), removeItem: (k) => stored.delete(k),
   });
   let loads = 0;
-  const load = async (type) => {
-    define('performance', { getEntriesByType: () => [{ type }] });
+  // `age`: how long ago this page started loading, before the SDK was imported.
+  const load = async (type, age = 1000) => {
+    define('performance', { getEntriesByType: () => [{ type }], now: () => age });
     const { VideochamadaCall: Call } = await import(`../src/index.js?load=${++loads}`);
     return (callId) => {
       const call = new Call({ container: element(), baseUrl: 'https://a.com', callId, accessToken: 't' });
@@ -108,6 +109,10 @@ const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
   assert.equal(mount('r1').continues, false, 'opened again, not reloaded');
   mount = await load('reload');
   assert.equal(mount('r1').continues, false, 'nothing is left for a later reload');
+  hide();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  mount = await load('reload', 5);
+  assert.equal(mount('r1').continues, false, 'a page without the SDK was opened in between, and reloaded');
   define('performance', performance);
   for (const name of ['window', 'document', 'sessionStorage']) delete globalThis[name];
   ok('continues only what the reload interrupted');

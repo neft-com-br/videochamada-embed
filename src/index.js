@@ -81,18 +81,21 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('pagehide', () => {
     const calls = [...live].filter((call) => call.iframe?.isConnected).map((call) => call.options.callId);
     try {
-      if (calls.length) sessionStorage.setItem(MOUNTED_KEY, JSON.stringify(calls));
+      if (calls.length) sessionStorage.setItem(MOUNTED_KEY, JSON.stringify({ calls, at: Date.now() }));
     } catch (_e) { /* storage blocked: the call asks for a new approval */ }
   });
 }
 
 function readInterrupted() {
   try {
-    const calls = JSON.parse(sessionStorage.getItem(MOUNTED_KEY) || '[]');
+    const { calls, at } = JSON.parse(sessionStorage.getItem(MOUNTED_KEY) || '{}');
     // Never left for a later page, whatever brought this one.
     sessionStorage.removeItem(MOUNTED_KEY);
     const [navigation] = performance.getEntriesByType('navigation');
-    return new Set(navigation?.type === 'reload' ? calls : []);
+    // The page being reloaded goes away after the new one has started loading. A
+    // note older than that was left by another page, with this one in between.
+    const startedAt = Date.now() - performance.now();
+    return new Set(navigation?.type === 'reload' && at >= startedAt ? calls : []);
   } catch (_e) {
     return new Set();
   }
