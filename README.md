@@ -71,6 +71,7 @@ btnSair.onclick   = () => call.endCall();
 | `userId` | `string` | — | Id estável do participante. |
 | `accessToken` | `string` | — | Token de `POST /api/calls/{id}/access`. Vai no fragmento da URL. |
 | `approvalPanel` | `boolean` | `true` | `false` esconde a nossa lista de quem espera aprovação. |
+| `pageReloaded` | `boolean` | `false` | `true` quando a sua página foi recarregada com a chamada na tela. Veja [Aprovação de entrada](#aprovação-de-entrada-pelo-anfitrião). |
 | `hideControls` | `boolean` | `false` | Atalho para `features.controlBar = false`. |
 | `features` | `CallFeatures` | `{}` | Desliga recursos individualmente (só `false` tem efeito). |
 | `width` / `height` | `number \| string` | `100%` | Tamanho do iframe (número = px). |
@@ -132,11 +133,14 @@ btnRecusar.onclick  = () => call.refuseAdmission(admissionId);
 ```
 
 A página do participante não precisa de nada: a espera aparece na própria sala, e
-`entryStatusChanged` avisa a sua página de cada etapa. Quando a sua página é recarregada com a
-chamada na tela, o SDK conta isso à sala, e quem já esperava ou tinha sido aprovado continua, enquanto a aprovação
-valer. Fora isso (inclusive depois de `destroy()`), montar a chamada de novo pede uma nova
-aprovação, porque pode ser outra pessoa no mesmo computador. Para reconhecer a pessoa sempre, passe um
-`accessToken` com papel `customer` e `participantId`.
+`entryStatusChanged` avisa a sua página de cada etapa.
+
+Montar a chamada de novo pede uma nova aprovação, porque pode ser outra pessoa no mesmo computador. Isso inclui
+recarregar a sua página: de dentro do iframe, a sala não vê a diferença. Para a mesma pessoa continuar:
+
+- **Recomendado:** passe um `accessToken` com papel `customer` e `participantId`. A sala reconhece a pessoa sozinha.
+- **Sem identificar a pessoa:** passe `pageReloaded: true` somente quando a sua página foi recarregada com a chamada
+  aberta na tela. Na dúvida, não passe.
 
 Um atendimento termina quando o anfitrião chama `endCall()` ou quando a sala fica vazia. Se ele continuar na sala e
 aprovar a pessoa seguinte, a aprovação da anterior perde a validade, mas as duas conversas ficam no mesmo registro e na

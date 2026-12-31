@@ -70,57 +70,14 @@ const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
   ok('approve and refuse commands');
 }
 
-// only a call that was on the screen when the page was reloaded continues
+// a call mounted again asks again, unless the page says it was reloaded
 {
-  const { performance } = globalThis;
-  const stored = new Map();
-  let hide;
-  const element = () => ({ style: {}, isConnected: true, setAttribute() {}, addEventListener() {}, appendChild() {} });
-  const define = (name, value) => Object.defineProperty(globalThis, name, { configurable: true, value });
-  define('window', { addEventListener: (type, fn) => { if (type === 'pagehide') hide = fn; }, removeEventListener() {} });
-  define('document', { createElement: element });
-  define('sessionStorage', {
-    getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v), removeItem: (k) => stored.delete(k),
-  });
-  define('location', { href: 'https://site.com/sala' });
-  let loads = 0;
-  // `age`: how long ago this page started loading, before the SDK was imported.
-  const load = async (type, age = 1000) => {
-    define('performance', { getEntriesByType: () => [{ type }], now: () => age });
-    const { VideochamadaCall: Call } = await import(`../src/index.js?load=${++loads}`);
-    return (callId) => {
-      const call = new Call({ container: element(), baseUrl: 'https://a.com', callId, accessToken: 't' });
-      const url = new URL(call.iframe.src);
-      assert.equal(url.hash, '#access_token=t');
-      return Object.assign(call, { continues: url.searchParams.get('pageReloaded') === '1' });
-    };
-  };
-  let mount = await load('navigate');
-  assert.equal(mount('r1').continues, false);
-  mount('r2').destroy();
-  mount('r3').iframe.isConnected = false;
-  hide();
-  mount = await load('reload');
-  assert.equal(mount('r1').continues, true);
-  assert.equal(mount('r1').continues, false, 'the next frame may be the next person');
-  assert.equal(mount('r2').continues, false, 'it had been taken down before the reload');
-  assert.equal(mount('r3').continues, false, 'its frame was no longer on the page');
-  hide();
-  mount = await load('navigate');
-  assert.equal(mount('r1').continues, false, 'opened again, not reloaded');
-  mount = await load('reload');
-  assert.equal(mount('r1').continues, false, 'nothing is left for a later reload');
-  hide();
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  mount = await load('reload', 5);
-  assert.equal(mount('r1').continues, false, 'a page without the SDK was opened in between, and reloaded');
-  hide();
-  define('location', { href: 'https://site.com/outra' });
-  mount = await load('reload');
-  assert.equal(mount('r1').continues, false, 'another page, even with the clock set back');
-  define('performance', performance);
-  for (const name of ['window', 'document', 'sessionStorage', 'location']) delete globalThis[name];
-  ok('continues only what the reload interrupted');
+  const of = (pageReloaded) => new URL(buildCallUrl({ baseUrl: 'https://a.com', callId: 'x', pageReloaded })).searchParams.get('pageReloaded');
+  assert.equal(of(undefined), null);
+  assert.equal(of(false), null);
+  assert.equal(of('false'), null, 'only a real true continues somebody');
+  assert.equal(of(true), '1');
+  ok('continues only when the page says so');
 }
 
 // every documented alias maps to itself (guards against docs/code drift)

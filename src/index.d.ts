@@ -33,6 +33,12 @@ export interface CallUrlOptions {
   accessToken?: string;
   /** `false` hides the built-in list of people waiting, so you can show your own. */
   approvalPanel?: boolean;
+  /**
+   * `true` only when your page was reloaded with this call on the screen: whoever was waiting or
+   * approved continues. Otherwise a call mounted again asks again, as it may be another person.
+   * Not needed with a `participantId` in the token.
+   */
+  pageReloaded?: boolean;
   /** Per-feature toggles; only `false` has an effect. */
   features?: CallFeatures;
 }

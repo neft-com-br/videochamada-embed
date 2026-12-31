@@ -63,59 +63,14 @@ export function buildCallUrl(opts) {
   // The host's own page lists who is waiting, so ours stays out of the way.
   if (opts.approvalPanel === false) url.searchParams.set('approvalPanel', '0');
 
+  // Only the host's page knows whether it is the same person after a reload. From
+  // inside the iframe it looks like the link being opened for the next one.
+  if (opts.pageReloaded === true) url.searchParams.set('pageReloaded', '1');
+
   // In the fragment the token never reaches a server or its logs.
   if (opts.accessToken) url.hash = `access_token=${encodeURIComponent(opts.accessToken)}`;
 
   return url.toString();
-}
-
-const MOUNTED_KEY = 'videochamada:mounted';
-/** @type {Set<VideochamadaCall>} */
-const live = new Set();
-/** Calls on the screen when this page was reloaded, until each one is mounted again. */
-const interrupted = readInterrupted();
-
-if (typeof window !== 'undefined' && window.addEventListener) {
-  // Only what is still on the screen: a call taken down by the page is over,
-  // and the next one to open it may be another person.
-  window.addEventListener('pagehide', () => {
-    const calls = [...live].filter((call) => call.iframe?.isConnected).map((call) => call.options.callId);
-    try {
-      if (calls.length) sessionStorage.setItem(MOUNTED_KEY, JSON.stringify({ calls, page: location.href, at: Date.now() }));
-    } catch (_e) { /* storage blocked: the call asks for a new approval */ }
-  });
-}
-
-function readInterrupted() {
-  try {
-    const { calls, page, at } = JSON.parse(sessionStorage.getItem(MOUNTED_KEY) || '{}');
-    // Never left for a later page, whatever brought this one.
-    sessionStorage.removeItem(MOUNTED_KEY);
-    const [navigation] = performance.getEntriesByType('navigation');
-    // The page being reloaded goes away after the new one has started loading. A
-    // note older than that was left by another page, with this one in between. The
-    // address is compared too, as the clock may have been set back meanwhile.
-    const startedAt = Date.now() - performance.now();
-    const samePage = page === location.href && at >= startedAt;
-    return new Set(navigation?.type === 'reload' && samePage ? calls : []);
-  } catch (_e) {
-    return new Set();
-  }
-}
-
-/**
- * Tells the call that this page was reloaded with it on the screen, so who was
- * waiting or approved continues without asking again. The call cannot see it from
- * inside the iframe, where a reload looks the same as opening the link for the
- * next person.
- * @param {string} url
- * @param {string} callId
- */
-function afterReload(url, callId) {
-  if (!interrupted.delete(callId)) return url;
-  const reloaded = new URL(url);
-  reloaded.searchParams.set('pageReloaded', '1');
-  return reloaded.toString();
 }
 
 /** @param {string} baseUrl */
@@ -166,7 +121,7 @@ export class VideochamadaCall {
 
     const container = resolveContainer(options.container);
     const iframe = document.createElement('iframe');
-    iframe.src = afterReload(buildCallUrl(options), options.callId);
+    iframe.src = buildCallUrl(options);
     iframe.allow = options.allow || DEFAULT_ALLOW;
     iframe.setAttribute('allowfullscreen', 'true');
     iframe.style.border = options.border || '0';
@@ -178,7 +133,6 @@ export class VideochamadaCall {
 
     container.appendChild(iframe);
     this.iframe = iframe;
-    live.add(this);
 
     this._onMessage = this._handleMessage.bind(this);
     window.addEventListener('message', this._onMessage);
@@ -330,7 +284,6 @@ export class VideochamadaCall {
   destroy() {
     if (this._destroyed) return;
     this._destroyed = true;
-    live.delete(this);
     window.removeEventListener('message', this._onMessage);
     this._listeners.clear();
     this._statusWaiters.length = 0;
