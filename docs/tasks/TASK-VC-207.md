@@ -21,7 +21,7 @@ accessToken travels only in the URL fragment; approvalPanel false hides the buil
 none: only new optional options, methods and events.
 
 ## Implementation and verification
-`npm test`: 10 passed. Strict `tsc` over `index.d.ts`: no error.
+`npm test` (10 checks) and `npm run build` (strict type check of the declarations; the package ships its sources) pass.
 
 ## Product verification
 Evidence: `test/smoke.mjs` checks the fragment, `approvalPanel=0`, both commands and that the default URL has none of them (10 passed).

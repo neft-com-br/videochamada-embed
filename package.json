@@ -21,7 +21,8 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "test": "node --test test/smoke.mjs && tsc --noEmit --strict src/index.d.ts"
+    "test": "node --test test/smoke.mjs",
+    "build": "tsc --noEmit --strict src/index.d.ts"
   },
   "keywords": [
     "videochamada",
