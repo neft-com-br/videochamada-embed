@@ -216,8 +216,12 @@ export class VideochamadaCall {
    * Let a waiting person in. Needs the `accessToken` of an attendant or supervisor.
    * The answer comes as `admissionApproved` or `admissionError`.
    * @param {string} admissionId
+   * @param {number} [meeting] The `meeting` your screen was showing for this person. A click
+   *   that arrives after that meeting ended is then refused with `CALL_MEETING_ENDED`.
    */
-  approveAdmission(admissionId) { this.send('approveAdmission', { admissionId }); }
+  approveAdmission(admissionId, meeting) {
+    this.send('approveAdmission', meeting === undefined ? { admissionId } : { admissionId, meeting });
+  }
   /**
    * Refuse a waiting person. The answer comes as `admissionRefused` or `admissionError`.
    * @param {string} admissionId

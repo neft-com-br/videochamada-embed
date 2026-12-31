@@ -108,6 +108,8 @@ export interface Admission {
   requestedAt: string;
   /** `false` when the waiting page stopped answering. */
   connected: boolean;
+  /** Only while waiting: the meeting an approval made now is for. Pass it to `approveAdmission`. */
+  meeting?: number;
 }
 
 /** What the waiting participant's own page is told. */
@@ -170,7 +172,7 @@ export class VideochamadaCall {
   theme: CallTheme | null;
   toggleConnectionStatus(): void;
   endCall(): void;
-  approveAdmission(admissionId: string): void;
+  approveAdmission(admissionId: string, meeting?: number): void;
   refuseAdmission(admissionId: string): void;
 
   getStatus(timeoutMs?: number): Promise<CallStatus>;

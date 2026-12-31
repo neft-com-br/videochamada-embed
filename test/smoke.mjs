@@ -65,8 +65,9 @@ const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
   const sent = [];
   const fake = { send: (action, data) => sent.push([action, data]) };
   VideochamadaCall.prototype.approveAdmission.call(fake, 'r1');
+  VideochamadaCall.prototype.approveAdmission.call(fake, 'r1', 4);
   VideochamadaCall.prototype.refuseAdmission.call(fake, 'r2');
-  assert.deepEqual(sent, [['approveAdmission', { admissionId: 'r1' }], ['refuseAdmission', { admissionId: 'r2' }]]);
+  assert.deepEqual(sent, [['approveAdmission', { admissionId: 'r1' }], ['approveAdmission', { admissionId: 'r1', meeting: 4 }], ['refuseAdmission', { admissionId: 'r2' }]]);
   ok('approve and refuse commands');
 }
 

@@ -127,15 +127,19 @@ const call = new VideochamadaCall({
 });
 call.on('admissionsChanged', ({ waiting }) => renderList(waiting));
 call.on('admissionError', ({ admissionId, code }) => showError(admissionId, code)); // ex.: CALL_ROOM_FULL
-btnPermitir.onclick = () => call.approveAdmission(admissionId);
+btnPermitir.onclick = () => call.approveAdmission(admissionId, meeting); // os dois vêm da lista
 btnRecusar.onclick  = () => call.refuseAdmission(admissionId);
 ```
 
 A página do participante não precisa de nada: a espera aparece na própria sala, e
 `entryStatusChanged` avisa a sua página de cada etapa.
 
-Cada pedido e cada desfecho é avisado uma vez, mesmo que a pessoa desista em poucos segundos. O que foi
-resolvido antes de a sala abrir não gera evento; para o histórico completo, use os webhooks `admission_*`.
+`meeting` identifica a conversa que a sua lista mostrava: um clique atrasado, feito na conversa que
+acabou de terminar, volta como `CALL_MEETING_ENDED` em vez de abrir a próxima.
+
+Os eventos cobrem o que acontece com a sala do anfitrião aberta, uma vez cada, mesmo que a pessoa desista
+em poucos segundos ou a conexão caia por até 5 minutos. Eles não são um histórico: para tudo o que
+aconteceu, use os webhooks `admission_*`.
 
 ## Tema / white-label (deixar com a sua cara)
 
