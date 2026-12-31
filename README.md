@@ -134,6 +134,9 @@ btnRecusar.onclick  = () => call.refuseAdmission(admissionId);
 A página do participante não precisa de nada: a espera aparece na própria sala, e
 `entryStatusChanged` avisa a sua página de cada etapa.
 
+Cada pedido e cada desfecho é avisado uma vez, mesmo que a pessoa desista em poucos segundos. O que foi
+resolvido antes de a sala abrir não gera evento; para o histórico completo, use os webhooks `admission_*`.
+
 ## Tema / white-label (deixar com a sua cara)
 
 Passe um `theme` para restilizar a chamada por dentro (fundo, barra de controles,
