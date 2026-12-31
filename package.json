@@ -21,7 +21,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "test": "node test/smoke.mjs"
+    "test": "node test/smoke.mjs && tsc --noEmit --strict src/index.d.ts"
   },
   "keywords": [
     "videochamada",
@@ -41,5 +41,8 @@
   "license": "MIT",
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "typescript": "5.9"
   }
 }
