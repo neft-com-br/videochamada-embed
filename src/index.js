@@ -69,6 +69,28 @@ export function buildCallUrl(opts) {
   return url.toString();
 }
 
+/** Calls this page already mounted: another frame for one of them may be another person. */
+const mounted = new Set();
+/** After this long the page is in use, and no longer coming back from its reload. */
+const RELOAD_WINDOW_MS = 30000;
+
+/**
+ * Tells the call that this page was just reloaded, so who was waiting or approved
+ * continues without asking again. The call cannot see it from inside the iframe,
+ * where a reload looks the same as opening the link for the next person.
+ * @param {string} url
+ * @param {string} callId
+ */
+function afterReload(url, callId) {
+  const first = !mounted.has(callId);
+  mounted.add(callId);
+  const [navigation] = performance.getEntriesByType?.('navigation') ?? [];
+  if (!first || navigation?.type !== 'reload' || performance.now() > RELOAD_WINDOW_MS) return url;
+  const reloaded = new URL(url);
+  reloaded.searchParams.set('pageReloaded', '1');
+  return reloaded.toString();
+}
+
 /** @param {string} baseUrl */
 function originOf(baseUrl) {
   try {
@@ -117,7 +139,7 @@ export class VideochamadaCall {
 
     const container = resolveContainer(options.container);
     const iframe = document.createElement('iframe');
-    iframe.src = buildCallUrl(options);
+    iframe.src = afterReload(buildCallUrl(options), options.callId);
     iframe.allow = options.allow || DEFAULT_ALLOW;
     iframe.setAttribute('allowfullscreen', 'true');
     iframe.style.border = options.border || '0';

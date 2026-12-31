@@ -70,6 +70,37 @@ const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
   ok('approve and refuse commands');
 }
 
+// only the first frame of a page that was just reloaded continues who was there
+{
+  const { performance } = globalThis;
+  const page = { type: 'reload', now: 900 };
+  const element = () => ({ style: {}, setAttribute() {}, addEventListener() {}, appendChild() {} });
+  Object.assign(globalThis, {
+    window: { addEventListener() {} },
+    document: { createElement: element },
+  });
+  Object.defineProperty(globalThis, 'performance', {
+    configurable: true,
+    value: { now: () => page.now, getEntriesByType: () => [{ type: page.type }] },
+  });
+  const frame = (callId) => new URL(new VideochamadaCall({
+    container: element(), baseUrl: 'https://a.com', callId, accessToken: 't',
+  }).iframe.src);
+  const continues = (callId) => frame(callId).searchParams.get('pageReloaded') === '1';
+  assert.equal(frame('hash').hash, '#access_token=t');
+  assert.equal(continues('r1'), true);
+  assert.equal(continues('r1'), false, 'the next frame may be the next person');
+  page.now = 31000;
+  assert.equal(continues('r2'), false, 'the page has been in use for a while');
+  page.now = 900;
+  page.type = 'navigate';
+  assert.equal(continues('r3'), false);
+  Object.defineProperty(globalThis, 'performance', { configurable: true, value: performance });
+  delete globalThis.window;
+  delete globalThis.document;
+  ok('continues only after a reload of the page');
+}
+
 // every documented alias maps to itself (guards against docs/code drift)
 {
   const expected = ['chat','clock','controlBar','closeButton','raiseHand','screenShare','recording','transcription','virtualBackground','hardwareTest','pendingCallCard','nameInput','waitingRoom','summary'];
