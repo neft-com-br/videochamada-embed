@@ -132,10 +132,15 @@ btnRecusar.onclick  = () => call.refuseAdmission(admissionId);
 ```
 
 A página do participante não precisa de nada: a espera aparece na própria sala, e
-`entryStatusChanged` avisa a sua página de cada etapa. Quando a sua página é recarregada, o SDK conta isso à
-sala, e quem já esperava ou tinha sido aprovado continua. Fora isso, montar a chamada de novo pede uma nova
+`entryStatusChanged` avisa a sua página de cada etapa. Quando a sua página é recarregada com a
+chamada na tela, o SDK conta isso à sala, e quem já esperava ou tinha sido aprovado continua, enquanto a aprovação
+valer. Fora isso (inclusive depois de `destroy()`), montar a chamada de novo pede uma nova
 aprovação, porque pode ser outra pessoa no mesmo computador. Para reconhecer a pessoa sempre, passe um
 `accessToken` com papel `customer` e `participantId`.
+
+Um atendimento termina quando o anfitrião chama `endCall()` ou quando a sala fica vazia. Se ele continuar na sala e
+aprovar a pessoa seguinte, a aprovação da anterior perde a validade, mas as duas conversas ficam no mesmo registro e na
+mesma gravação: encerre antes de chamar a próxima.
 
 `meeting` é obrigatório e identifica a conversa que a sua lista mostrava: um clique atrasado, feito na conversa que
 acabou de terminar, volta como `CALL_MEETING_ENDED` em vez de abrir a próxima.

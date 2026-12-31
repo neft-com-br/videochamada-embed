@@ -70,35 +70,47 @@ const ok = (name) => { console.log(`  ✓ ${name}`); passed++; };
   ok('approve and refuse commands');
 }
 
-// only the first frame of a page that was just reloaded continues who was there
+// only a call that was on the screen when the page was reloaded continues
 {
   const { performance } = globalThis;
-  const page = { type: 'reload', now: 900 };
-  const element = () => ({ style: {}, setAttribute() {}, addEventListener() {}, appendChild() {} });
-  Object.assign(globalThis, {
-    window: { addEventListener() {} },
-    document: { createElement: element },
+  const stored = new Map();
+  let hide;
+  const element = () => ({ style: {}, isConnected: true, setAttribute() {}, addEventListener() {}, appendChild() {} });
+  const define = (name, value) => Object.defineProperty(globalThis, name, { configurable: true, value });
+  define('window', { addEventListener: (type, fn) => { if (type === 'pagehide') hide = fn; }, removeEventListener() {} });
+  define('document', { createElement: element });
+  define('sessionStorage', {
+    getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v), removeItem: (k) => stored.delete(k),
   });
-  Object.defineProperty(globalThis, 'performance', {
-    configurable: true,
-    value: { now: () => page.now, getEntriesByType: () => [{ type: page.type }] },
-  });
-  const frame = (callId) => new URL(new VideochamadaCall({
-    container: element(), baseUrl: 'https://a.com', callId, accessToken: 't',
-  }).iframe.src);
-  const continues = (callId) => frame(callId).searchParams.get('pageReloaded') === '1';
-  assert.equal(frame('hash').hash, '#access_token=t');
-  assert.equal(continues('r1'), true);
-  assert.equal(continues('r1'), false, 'the next frame may be the next person');
-  page.now = 31000;
-  assert.equal(continues('r2'), false, 'the page has been in use for a while');
-  page.now = 900;
-  page.type = 'navigate';
-  assert.equal(continues('r3'), false);
-  Object.defineProperty(globalThis, 'performance', { configurable: true, value: performance });
-  delete globalThis.window;
-  delete globalThis.document;
-  ok('continues only after a reload of the page');
+  let loads = 0;
+  const load = async (type) => {
+    define('performance', { getEntriesByType: () => [{ type }] });
+    const { VideochamadaCall: Call } = await import(`../src/index.js?load=${++loads}`);
+    return (callId) => {
+      const call = new Call({ container: element(), baseUrl: 'https://a.com', callId, accessToken: 't' });
+      const url = new URL(call.iframe.src);
+      assert.equal(url.hash, '#access_token=t');
+      return Object.assign(call, { continues: url.searchParams.get('pageReloaded') === '1' });
+    };
+  };
+  let mount = await load('navigate');
+  assert.equal(mount('r1').continues, false);
+  mount('r2').destroy();
+  mount('r3').iframe.isConnected = false;
+  hide();
+  mount = await load('reload');
+  assert.equal(mount('r1').continues, true);
+  assert.equal(mount('r1').continues, false, 'the next frame may be the next person');
+  assert.equal(mount('r2').continues, false, 'it had been taken down before the reload');
+  assert.equal(mount('r3').continues, false, 'its frame was no longer on the page');
+  hide();
+  mount = await load('navigate');
+  assert.equal(mount('r1').continues, false, 'opened again, not reloaded');
+  mount = await load('reload');
+  assert.equal(mount('r1').continues, false, 'nothing is left for a later reload');
+  define('performance', performance);
+  for (const name of ['window', 'document', 'sessionStorage']) delete globalThis[name];
+  ok('continues only what the reload interrupted');
 }
 
 // every documented alias maps to itself (guards against docs/code drift)
